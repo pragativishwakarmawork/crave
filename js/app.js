@@ -51,7 +51,7 @@ const saveBtn = (kind, id, cls = '') => {
   const on = S.saved[kind].includes(id);
   return `<button class="save-btn ${cls}" data-action="save" data-kind="${kind}" data-id="${id}" aria-pressed="${on}" aria-label="${on ? 'Remove from saved' : 'Save'}">${bookmarkFill(on)}</button>`;
 };
-const avatar = (g, size, badge = 18) => `<span class="avatar" style="--s:${size}px"><img src="${g.photo}" alt="" loading="lazy">${verified(badge)}</span>`;
+const avatar = (g, size, badge = 18) => `<span class="avatar" style="--s:${size}px"><img src="${g.photo}" alt="">${verified(badge)}</span>`;
 const rating = (r, cls = '') => `<span class="rating ${cls}">${r}${starFill(12)}</span>`;
 const sectionHead = (title, extra = '') => `<div class="sec-head"><h2>${title}${extra}</h2></div>`;
 const viewMore = href => `<div class="view-more"><a href="${href}">View More</a></div>`;
@@ -73,7 +73,7 @@ const guideTile = g => `
 const placeTile = p => `
   <article class="tile place">
     <a class="cover-link" href="#/place/${p.id}" aria-label="${esc(p.name)}"></a>
-    <div class="tile-img"><img src="${p.photo}" alt="" loading="lazy">${saveBtn('places', p.id, 'on-img')}</div>
+    <div class="tile-img"><img src="${p.photo}" alt="">${saveBtn('places', p.id, 'on-img')}</div>
     <h3>${esc(p.name)}</h3>
     <div class="meta"><span>${esc(p.area)}</span>${rating(p.rating)}</div>
     <div class="chips">${chips(p.tags, 2)}</div>
@@ -97,7 +97,7 @@ const guideRow = g => `
 const placeRow = p => `
   <article class="row-card place">
     <a class="cover-link" href="#/place/${p.id}" aria-label="${esc(p.name)}"></a>
-    <img class="row-img" src="${p.photo}" alt="" loading="lazy">
+    <img class="row-img" src="${p.photo}" alt="">
     <div class="row-body">
       <h3>${esc(p.name)}</h3>
       <div class="row-sub">${rating(p.rating, 'muted')} <span>${esc(p.city)}</span></div>
@@ -131,7 +131,7 @@ const screens = {};
 
 screens.opening = () => ({
   cls: 'opening',
-  html: `${statusBar()}<button class="splash" data-go="#/welcome" aria-label="Open Crave"><img src="assets/logo-full.svg" alt="Crave" width="197" height="165"></button>`,
+  html: `${statusBar()}<button class="splash" data-go="#/welcome" data-replace aria-label="Open Crave"><img src="assets/logo-full.svg" alt="Crave" width="197" height="165"></button>`,
   after() { this._t = setTimeout(() => location.hash === '#/' || location.hash === '' ? go('#/welcome', true) : 0, 1800); },
 });
 
@@ -145,7 +145,7 @@ screens.welcome = () => ({
 });
 
 const authTabs = which => `
-  <div class="seg"><a href="#/login" class="${which === 'login' ? 'on' : ''}">Login</a><a href="#/signup" class="${which === 'signup' ? 'on' : ''}">Sign Up</a></div>`;
+  <div class="seg" data-on="${which}"><a href="#/login" data-replace class="${which === 'login' ? 'on' : ''}">Login</a><a href="#/signup" data-replace class="${which === 'signup' ? 'on' : ''}">Sign Up</a></div>`;
 const socialBtns = `<div class="or"><span>or</span></div>
   <button class="btn outline" data-action="social">${apple} Continue with Apple</button>
   <button class="btn outline" data-action="social"><img src="assets/google.svg" alt="" width="16" height="15"> Continue with Google</button>`;
@@ -168,7 +168,7 @@ screens.signup = () => ({
   cls: 'auth',
   html: `${statusBar()}<div class="auth-body">
     <img class="logo-sm" src="assets/logo-small.svg" alt="Crave" width="102" height="33">
-    <h1 class="auth-title">Welcome Back</h1>${authTabs('signup')}
+    <h1 class="auth-title">Create your account</h1>${authTabs('signup')}
     <form data-form="signup" novalidate>
       ${field('First Name', 'text', 'fn', 'given-name')}${field('Last Name', 'text', 'ln', 'family-name')}
       ${field('Email / Phone Number', 'text', 'id', 'username')}${field('New Password', 'password', 'pw', 'new-password')}
@@ -178,14 +178,14 @@ screens.signup = () => ({
 });
 
 const forgotShell = (inner, withBack = true) => `${statusBar()}<div class="auth-body forgot-body">
-  <div class="forgot-top">${withBack ? `<a class="icon-btn back" href="#/login" aria-label="Back to login">${icon('back', 22)}</a>` : ''}<img class="logo-sm" src="assets/logo-small.svg" alt="Crave" width="102" height="33"></div>
+  <div class="forgot-top">${withBack ? `<button class="icon-btn back" data-action="back" aria-label="Back">${icon('back', 22)}</button>` : ''}<img class="logo-sm" src="assets/logo-small.svg" alt="Crave" width="102" height="33"></div>
   ${inner}</div>`;
 
 screens.forgot = step => {
   if (step === 'otp') return {
     cls: 'auth', html: forgotShell(`<img class="lock" src="assets/lock-q.svg" alt="" width="54" height="71"><h1 class="auth-title">Forgot your password?</h1>
       <form data-form="otp" novalidate><span class="field-label">Enter OTP</span>
-      <div class="otp">${Array.from({ length: 6 }, (_, i) => `<input inputmode="numeric" maxlength="1" aria-label="Digit ${i + 1}">`).join('')}</div>
+      <div class="otp">${Array.from({ length: 6 }, (_, i) => `<input inputmode="numeric" maxlength="1" ${i === 0 ? 'autocomplete="one-time-code"' : ''} aria-label="Digit ${i + 1}">`).join('')}</div>
       <button class="btn lg block" type="submit">Submit</button></form>
       <button class="link-btn muted" data-action="toast" data-msg="A new code is on its way (demo)">Resend OTP</button>`),
   };
@@ -196,13 +196,13 @@ screens.forgot = step => {
   };
   if (step === 'done') return {
     cls: 'auth', html: forgotShell(`<img class="lock" src="assets/lock-ok.svg" alt="" width="54" height="71"><h1 class="auth-title">Password successfully<br>generated</h1>
-      <a class="btn lg block" href="#/login">Go back to login</a>`, false),
+      <button class="btn lg block" data-action="back">Go back to login</button>`, false),
   };
   return {
     cls: 'auth', html: forgotShell(`<img class="lock" src="assets/lock-q.svg" alt="" width="54" height="71"><h1 class="auth-title">Forgot your password?</h1>
       <form data-form="forgot" novalidate>${field('Enter your Registered email', 'email', 'email', 'email')}
       <button class="btn lg block" type="submit">Get OTP</button></form>
-      <a class="link-btn muted" href="#/login">← Back to login</a>`),
+      <button class="link-btn muted" data-action="back">← Back to login</button>`),
   };
 };
 
@@ -213,7 +213,7 @@ screens.mood = () => ({
     <p>Let us know how you’re feeling so we can match you with the perfect food guide/restaurant.</p>
     <div class="mood-list">${MOODS.map(m => `<label class="mood-item"><input type="checkbox" value="${esc(m)}" ${S.moods.includes(m) ? 'checked' : ''}><span class="box">${icon('check', 14)}</span>${esc(m)}</label>`).join('')}</div>
     <button class="btn lg block" data-action="mood-submit">Submit</button>
-    <a class="skip" href="#/home">Skip this step ${icon('skip', 16)}</a></div>`,
+    <a class="skip" href="#/home" data-replace>Skip this step ${icon('skip', 16)}</a></div>`,
 });
 
 screens.home = () => {
@@ -236,7 +236,7 @@ screens.home = () => {
       <section class="promo">
         <div><h2>Share your Food expertise</h2><p>Know amazing food spots?<br>Join us as our food guide.</p>
         <button class="btn xs" data-action="soon">Register as a Food Guide</button></div>
-        <img src="assets/img/guide-mascot.jpg" alt="" loading="lazy">
+        <img src="assets/img/guide-mascot.jpg" alt="">
       </section>`,
   };
 };
@@ -257,7 +257,7 @@ let sortMode = 'default';
 const sortList = list => (sortMode === 'rating' ? [...list].sort((a, b) => b.rating - a.rating) : list);
 
 let exploreChip = 'Trending', exploreQuery = '';
-screens.explore = params => {
+function exploreResults() {
   const q = exploreQuery.trim().toLowerCase();
   const matchG = g => !q || [g.name, g.city, ...g.tags, g.bio].join(' ').toLowerCase().includes(q);
   const matchP = p => !q || [p.name, p.city, p.type, ...p.tags].join(' ').toLowerCase().includes(q);
@@ -267,27 +267,34 @@ screens.explore = params => {
   if (exploreChip === 'Trending') gs = [...gs].sort((a, b) => b.reviews - a.reviews);
   if (exploreChip === 'New') { gs = [...gs].reverse(); ps = [...ps].reverse(); }
   const sec = (title, list, href) => list.length ? `${sectionHead(title)}<div class="grid3">${list.map(placeTile).join('')}</div>${href ? viewMore(href) : ''}` : '';
-  const chip = (name, ic, label = name) => `<button class="fchip ${exploreChip === name ? 'on' : ''}" data-action="chip" data-chip="${name}">${icon(ic, 16)}${label}</button>`;
-  const body = q
+  return q
     ? `${gs.length ? `${sectionHead('Guides')}<div class="grid3">${gs.map(guideTile).join('')}</div>` : ''}
-       ${sec('Places', ps)}${!gs.length && !ps.length ? `<p class="empty">Nothing found for “${esc(exploreQuery)}”. Try “street food” or “Italian”.</p>` : ''}`
+       ${sec('Places', ps)}${!gs.length && !ps.length ? `<p class="empty">Nothing found for “${esc(exploreQuery)}”.<br>Try “street food” or “Italian”.</p>` : ''}`
     : `${sectionHead('Top Guides in Town')}<div class="grid3">${gs.slice(0, 3).map(guideTile).join('')}</div>${viewMore('#/guides')}
        ${sec('Hidden Gems you Missed', ps.filter(p => p.sections.includes('hidden')).slice(0, 3), '#/restaurants')}
        ${sec('For Family nights', ps.filter(p => p.sections.includes('family')).slice(0, 3))}
        ${sec('Authentic Local Eats', ps.filter(p => p.sections.includes('local')).slice(0, 3))}`;
+}
+function updateExplore() {
+  const box = app.querySelector('#explore-results'); if (!box) return;
+  box.innerHTML = exploreResults();
+  if (!reduceMotion.matches) box.animate([{ opacity: .4, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'ease-out' });
+}
+screens.explore = params => {
+  const chip = (name, ic, label = name) => `<button class="fchip ${exploreChip === name ? 'on' : ''}" data-action="chip" data-chip="${name}">${icon(ic, 16)}${label}</button>`;
   return {
     cls: 'explore', nav: 'Explore',
     html: `${statusBar()}<header class="bar">${backBtn()}<h1 class="bar-title">Explore</h1>${vegToggle()}</header>
-      <label class="search input">${icon('search', 20)}<input type="search" placeholder="Search mood, cuisine or guide" value="${esc(exploreQuery)}" data-input="explore" aria-label="Search">${icon('filter', 18, 'muted')}</label>
+      <label class="search input">${icon('search', 20)}<input type="search" placeholder="Search mood, cuisine or guide" value="${esc(exploreQuery)}" data-input="explore" aria-label="Search" enterkeyhint="search">${icon('filter', 18, 'muted')}</label>
       <div class="fchips">${chip('Trending', 'trending')}${chip('Nearby', 'pin')}${chip('Price', 'tag', 'Price: ₹-₹₹₹')}${chip('New', 'plusBox')}</div>
-      <div id="explore-results">${body}</div>`,
-    after() { if (params.get('focus')) app.querySelector('[data-input=explore]')?.focus(); },
+      <div id="explore-results">${exploreResults()}</div>`,
+    after() { if (params.get('focus')) setTimeout(() => app.querySelector('[data-input=explore]')?.focus({ preventScroll: true }), 320); },
   };
 };
 
+const chatIds = () => [...new Set(Object.keys(CHAT_SEED).concat(Object.keys(S.chats)))].filter(guide);
 screens.chats = () => {
-  const ids = Object.keys(CHAT_SEED).concat(Object.keys(S.chats).filter(k => !CHAT_SEED[k]));
-  const unique = [...new Set(ids)];
+  const unique = chatIds();
   return {
     cls: 'chats', nav: 'Chats',
     html: `${statusBar()}<header class="bar shadow">${backBtn()}<h1 class="bar-title">Chats</h1><button class="pill" data-action="toast" data-msg="Filters are coming soon">Filter ${icon('chevDown', 14)}</button></header>
@@ -297,7 +304,7 @@ screens.chats = () => {
         return `<li><a href="#/chat/${id}">${avatar(g, 50, 16)}<div class="cl-body"><div class="cl-top"><b>${esc(g.name)}</b><small>${last ? esc(last.time) : ''}</small></div>
           <div class="cl-msg">${last && last.dir === 'out' ? `<span class="ticks">${icon('doubleCheck', 16)}</span>` : ''}<span>${last ? esc(last.text) : 'Say hi!'}</span>${unread ? '<i class="badge">1</i>' : ''}</div></div></a></li>`;
       }).join('')}</ul>
-      <p class="closed">Tap for closed conversations</p>`,
+      <button class="closed" data-action="toast" data-msg="No closed conversations yet">Tap for closed conversations</button>`,
   };
 };
 
@@ -313,12 +320,12 @@ screens.chat = id => {
       <div class="msgs" id="msgs">${msgs.map(bubble).join('')}</div>
       <form class="composer" data-form="chat" data-id="${g.id}">
         <button type="button" class="icon-btn" data-action="toast" data-msg="Attachments are coming soon" aria-label="Attach">${icon('clip', 20)}</button>
-        <input name="m" placeholder="Type your message..." autocomplete="off" aria-label="Message">
-        <button class="send" aria-label="Send">${icon('send', 18)}</button></form>`,
+        <input name="m" placeholder="Type your message..." autocomplete="off" enterkeyhint="send" aria-label="Message">
+        <button class="send" type="submit" aria-label="Send">${icon('send', 18)}</button></form>`,
     after() { const m = document.getElementById('msgs'); m.scrollTop = m.scrollHeight; },
   };
 };
-const bubble = m => `<div class="bubble ${m.dir}"><p>${esc(m.text)}</p><small>${esc(m.time)}</small></div>`;
+const bubble = (m, isNew = false) => `<div class="bubble ${m.dir} ${isNew ? 'new' : ''}"><p>${esc(m.text)}</p><small>${esc(m.time)}</small></div>`;
 
 screens.unlock = g => ({
   cls: 'unlock-screen',
@@ -346,24 +353,22 @@ screens.guide = id => {
       ${picks.length ? sectionHead('My Top Picks') + `<div class="stack">${picks.map(pickRow).join('')}</div>` : ''}
       <div class="sec-head row"><h2>Recent Reviews</h2><a class="pill grey" href="#/rate/guide/${g.id}">${icon('plus', 12)} Add Yours</a></div>
       <div class="stack">${reviews.map(r => reviewCard(r, r.mine ? USER.photo : 'assets/img/dhaba.jpg')).join('')}</div>
-      ${sectionHead('Social Proof')}${statRow(g.stats)}</div>
-      ${sheet(g)}`,
+      ${sectionHead('Social Proof')}${statRow(g.stats)}</div>`,
+    overlay: sheet(S.unlocked.includes(g.id) ? `<b>Chat or hire ${esc(g.name.split(' ')[0])}</b>` : `<b>Unlock Chat</b> <small>for only ₹49</small>`,
+      `<button class="btn lg block" data-action="unlock" data-id="${g.id}"><b>${S.unlocked.includes(g.id) ? 'Open Chat' : 'Unlock Chat'}</b> ${S.unlocked.includes(g.id) ? '' : '<small>for only ₹49</small>'}</button>
+      <a class="btn lg block ghost" href="#/book/${g.id}"><b>Hire to join</b> <small>₹${g.rate}/hr</small></a>`),
     after: sheetAfter,
   };
 };
 const pickRow = p => `<article class="row-card pick"><a class="cover-link" href="#/place/${p.id}" aria-label="${esc(p.name)}"></a>
-  <img class="row-img" src="${p.photo}" alt="" loading="lazy"><div class="row-body"><h3>${esc(p.name)}</h3><div class="row-sub">${esc(p.type)}</div>${rating(p.rating, 'muted')}<div class="price">${rupee(p.price)} for 2</div></div>
+  <img class="row-img" src="${p.photo}" alt=""><div class="row-body"><h3>${esc(p.name)}</h3><div class="row-sub">${esc(p.type)}</div>${rating(p.rating, 'muted')}<div class="price">${rupee(p.price)} for 2</div></div>
   ${saveBtn('places', p.id, 'corner')}<span class="row-chev">${icon('chevRight', 16)}</span></article>`;
 
-const sheet = g => `
+const sheet = (closedHtml, openHtml) => `
   <div class="sheet" data-sheet>
     <button class="sheet-handle" data-action="sheet" aria-expanded="false" aria-label="Show options">${icon('chevUp', 22)}</button>
-    <div class="sheet-collapsed" data-action="sheet"><b>Unlock Chat</b> <small>for only ₹49</small></div>
-    <div class="sheet-open">
-      ${g ? `<button class="btn lg block" data-action="unlock" data-id="${g.id}"><b>Unlock Chat</b> <small>for only ₹49</small></button>
-      <a class="btn lg block ghost" href="#/book/${g.id}"><b>Hire to join</b> <small>₹${g.rate}/hr</small></a>`
-      : `<a class="btn lg block" data-maps target="_blank" rel="noopener"><b>View on Maps</b></a><a class="btn lg block ghost" data-table><b>Book a Table</b></a>`}
-    </div>
+    <div class="fold fold-closed"><div><div class="sheet-collapsed" data-action="sheet">${closedHtml}</div></div></div>
+    <div class="fold fold-open"><div><div class="sheet-open">${openHtml}</div></div></div>
   </div>`;
 function sheetAfter() {
   const sh = app.querySelector('[data-sheet]');
@@ -380,7 +385,7 @@ function setSheet(open) {
   const sh = app.querySelector('[data-sheet]'); if (!sh) return;
   sh.classList.toggle('open', open);
   const h = sh.querySelector('.sheet-handle');
-  h.setAttribute('aria-expanded', open); h.innerHTML = icon(open ? 'chevDown' : 'chevUp', 22);
+  h.setAttribute('aria-expanded', open); h.setAttribute('aria-label', open ? 'Hide options' : 'Show options');
 }
 
 screens.place = id => {
@@ -394,15 +399,11 @@ screens.place = id => {
       ${sectionHead('Recommended By')}<div class="stack">${p.recommendedBy.map(r => { const g = guide(r.guide); return `<a href="#/guide/${g.id}" class="plain">${reviewCard({ ...r, name: g.name }, g.photo)}</a>`; }).join('')}
         ${(S.reviews['place:' + p.id] || []).map(r => reviewCard(r, USER.photo)).join('')}</div>
       <div class="sec-head row"><h2>Gallery</h2><a class="pill grey" href="#/rate/place/${p.id}">${icon('plus', 12)} Add Review</a></div>
-      <div class="gallery">${p.gallery.map(src => `<img src="${src}" alt="" loading="lazy">`).join('')}</div>
-      ${sectionHead('Social Proof')}${statRow(p.stats)}</div>
-      ${sheet(null)}`,
-    after() {
-      sheetAfter();
-      app.querySelector('[data-maps]').href = mapsUrl(p);
-      app.querySelector('[data-table]').href = '#/table/' + p.id;
-      app.querySelector('.sheet-collapsed').innerHTML = '<b>Plan your visit</b>';
-    },
+      <div class="gallery">${p.gallery.map(src => `<img src="${src}" alt="">`).join('')}</div>
+      ${sectionHead('Social Proof')}${statRow(p.stats)}</div>`,
+    overlay: sheet('<b>Plan your visit</b>',
+      `<a class="btn lg block" href="${mapsUrl(p)}" target="_blank" rel="noopener"><b>View on Maps</b></a><a class="btn lg block ghost" href="#/table/${p.id}"><b>Book a Table</b></a>`),
+    after: sheetAfter,
   };
 };
 
@@ -412,13 +413,15 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 // Note: design shows Sunday-first headings; use Sunday-first math to match.
 function calendarSun() {
   const first = new Date(cal.y, cal.m, 1), start = first.getDay();
+  const today = new Date(); today.setHours(0, 0, 0, 0);
   const cells = [];
   for (let i = 0; i < 42; i++) {
     const d = new Date(cal.y, cal.m, i - start + 1), inMonth = d.getMonth() === cal.m;
-    const key = d.toDateString(), sel = cal.sel === key;
-    cells.push(`<button type="button" class="day ${inMonth ? '' : 'out'} ${sel ? 'sel' : ''}" ${inMonth ? `data-action="day" data-d="${key}"` : 'disabled tabindex="-1"'} aria-pressed="${sel}">${d.getDate()}</button>`);
+    const key = d.toDateString(), sel = cal.sel === key, past = d < today, ok = inMonth && !past;
+    cells.push(`<button type="button" class="day ${inMonth ? '' : 'out'} ${past && inMonth ? 'past' : ''} ${key === today.toDateString() ? 'today' : ''} ${sel ? 'sel' : ''}" ${ok ? `data-action="day" data-d="${key}"` : 'disabled tabindex="-1"'} aria-pressed="${sel}">${d.getDate()}</button>`);
   }
-  return `<div class="cal"><div class="cal-head"><button type="button" data-action="month" data-dir="-1" aria-label="Previous month">${icon('chevLeft', 26)}</button>
+  const atStart = cal.y === today.getFullYear() && cal.m === today.getMonth();
+  return `<div class="cal"><div class="cal-head"><button type="button" data-action="month" data-dir="-1" aria-label="Previous month" ${atStart ? 'disabled' : ''}>${icon('chevLeft', 26)}</button>
     <b>${MONTHS[cal.m]} &nbsp;${cal.y}</b><button type="button" data-action="month" data-dir="1" aria-label="Next month">${icon('chevRight', 26)}</button></div>
     <div class="dow">${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => `<span>${d}</span>`).join('')}</div>
     <div class="days">${cells.join('')}</div></div>`;
@@ -460,17 +463,33 @@ function updateBill() {
   app.querySelector('#total').textContent = '₹ ' + Math.round(g.rate * h).toLocaleString('en-IN');
 }
 
+const bookingWho = (b, subj, size) => b.table ? `<img class="sq ${size > 100 ? '' : 'sm'}" src="${subj.photo}" alt="">` : avatar(subj, size, size > 100 ? 26 : 16);
 screens.booked = idx => {
-  const b = S.bookings[+idx]; if (!b) return screens.home();
+  const b = S.bookings[+idx]; if (!b) return screens.bookings();
   const subj = b.table ? place(b.id) : guide(b.id);
   return {
     cls: 'booked',
     html: `${statusBar()}<header class="bar">${backBtn()}</header>
-      <a class="book-who big" href="#/${b.table ? 'place' : 'guide'}/${subj.id}">${b.table ? `<img class="sq" src="${subj.photo}" alt="">` : avatar(subj, 110, 26)}<b>${esc(subj.name)}</b></a>
+      <a class="book-who big" href="#/${b.table ? 'place' : 'guide'}/${subj.id}">${bookingWho(b, subj, 110)}<b>${esc(subj.name)}</b></a>
       <div class="confirm-card"><span class="ok">${icon('check', 36)}</span><h2>${b.table ? 'Table Reserved' : 'Booking Confirmed'}</h2>
-      <p>${b.table ? `Your table for ${b.guests} at <b>${esc(subj.name)}</b> is set for` : `<b>${esc(subj.name)}</b> will see you on`}<br><em>${esc(b.date)}</em> at <em>${esc(b.time)}</em></p></div>
+      <p>${b.table ? `Your table for ${b.guests} at <b>${esc(subj.name)}</b> is set for` : `<b>${esc(subj.name)}</b> will see you on`}<br><em>${esc(b.date)}</em> at <em>${esc(b.time)}</em></p>
+      ${b.total ? `<div class="paid"><span>Total</span><b>${rupee(b.total)}</b></div>` : ''}</div>
       <button class="btn lg block narrow" data-action="toast" data-msg="Reminder set for ${esc(b.date)}">Send Reminder</button>
-      <a class="link-btn muted" href="#/home">Back to Home</a>`,
+      <a class="link-btn muted" href="#/home" data-fade>Back to Home</a>`,
+  };
+};
+screens.bookings = () => {
+  const list = S.bookings.map((b, i) => ({ ...b, i, subj: b.table ? place(b.id) : guide(b.id) })).filter(b => b.subj).reverse();
+  return {
+    cls: 'bookings', nav: 'Profile',
+    html: `${statusBar()}<header class="bar">${backBtn()}<h1 class="bar-title">My Bookings</h1></header>
+      <div class="stack">${list.length ? list.map(b => `
+        <article class="row-card booking"><a class="cover-link" href="#/booked/${b.i}" aria-label="${esc(b.subj.name)} booking"></a>
+          ${bookingWho(b, b.subj, 56)}<div class="row-body"><h3>${esc(b.subj.name)}</h3>
+          <div class="row-sub">${icon('calendar', 12)} ${esc(b.date)} · ${esc(b.time)}</div>
+          <span class="status">${b.table ? `Table for ${b.guests}` : 'Food guide'} · Upcoming</span></div>
+          <span class="row-chev">${icon('chevRight', 16)}</span></article>`).join('')
+        : `<div class="empty"><p>No bookings yet.</p><p>Hire a food guide or reserve a table and it will show up here.</p><a class="btn lg" href="#/guides">Find a Food Guide</a></div>`}</div>`,
   };
 };
 
@@ -507,7 +526,7 @@ screens.saved = which => {
   return {
     cls: 'saved', nav: 'Saved',
     html: `${statusBar()}<h1 class="page-title">Saved Picks</h1>
-      <div class="seg big"><a href="#/saved" class="${guidesTab ? '' : 'on'}">Restaurants</a><a href="#/saved/guides" class="${guidesTab ? 'on' : ''}">Food Guides</a></div>
+      <div class="seg big" data-on="${guidesTab ? 'signup' : 'login'}"><a href="#/saved" data-replace class="${guidesTab ? '' : 'on'}">Restaurants</a><a href="#/saved/guides" data-replace class="${guidesTab ? 'on' : ''}">Food Guides</a></div>
       <div class="title-row slim">${vegToggle()}<button class="pill" data-action="sort">Filter ${icon('chevDown', 14)}</button></div>
       <div class="stack">${list.length ? sortList(list).map(guidesTab ? guideRow : placeRow).join('')
         : `<p class="empty">Nothing saved yet. Tap the ${bookmarkFill(false, 14)} on any ${guidesTab ? 'guide' : 'restaurant'} to keep it here.</p>`}</div>`,
@@ -533,8 +552,8 @@ screens.profile = () => {
         <h3>Spice Tolerance</h3><div class="spice">${spice}</div></div>
       ${sectionHead('My Activity')}
       <div class="card list-card">
-        <a href="#/chats"><span class="li-ic">${icon('chat', 18)}</span><span><b>My Chats</b><small>3 active conversations</small></span>${icon('chevRight', 18)}</a>
-        <a href="#/book/rahul"><span class="li-ic">${icon('calendar', 18)}</span><span><b>Bookings</b><small>${2 + upcoming} upcoming, 12 completed</small></span>${icon('chevRight', 18)}</a>
+        <a href="#/chats"><span class="li-ic">${icon('chat', 18)}</span><span><b>My Chats</b><small>${chatIds().length} active conversations</small></span>${icon('chevRight', 18)}</a>
+        <a href="#/bookings"><span class="li-ic">${icon('calendar', 18)}</span><span><b>Bookings</b><small>${upcoming ? `${upcoming} upcoming` : 'No upcoming bookings'}</small></span>${icon('chevRight', 18)}</a>
         <a href="#/saved"><span class="li-ic">${icon('bookmark', 18)}</span><span><b>Saved Picks</b><small>${S.saved.places.length} restaurants &amp; ${S.saved.guides.length} guides</small></span>${icon('chevRight', 18)}</a></div>
       ${sectionHead('Your Crave Journey')}
       <div class="journey">${statRow([['8', 'Guides Hired'], ['23', 'Restaurants Visited'], ['4.9', 'Avg. Rating']])}</div>
@@ -555,12 +574,44 @@ screens.profile = () => {
   };
 };
 
-/* ---------------- router ---------------- */
-let depth = 0;
+/* ---------------- router & transitions ---------------- */
+// Each history entry carries an index so we can tell "back" from "forward"
+// and play the matching slide, and remember scroll positions per entry.
+if (history.state?.idx == null) history.replaceState({ idx: 0 }, '');
+let curIdx = history.state.idx;
+let maxIdx = Math.max(curIdx, +sessionStorage.getItem('crave-max') || 0);
+let pendingMode = null;
+const scrollMem = {};
+let edgeSwipeAt = 0; // iOS Safari plays its own back-swipe animation; don't double it
+
 function go(hash, replace = false) {
-  if (replace) location.replace(hash); else location.hash = hash;
+  if (hash === location.hash) { route('fade'); return; }
+  if (replace) { history.replaceState({ idx: curIdx }, '', hash); route('fade'); return; }
+  location.hash = hash;
 }
-function route() {
+function parentOf() {
+  const [, a, b, c] = (location.hash.slice(1) || '/').split('?')[0].split('/');
+  return ({ chat: '#/chats', book: `#/guide/${b}`, table: `#/place/${b}`, rate: `#/${b}/${c}`, forgot: '#/login',
+    login: '#/welcome', signup: '#/welcome', booked: '#/bookings', bookings: '#/profile' })[a] || '#/home';
+}
+function goBack() {
+  if (curIdx > 0) history.back(); else go(parentOf(), true);
+}
+
+window.addEventListener('hashchange', () => {
+  let idx = history.state?.idx;
+  if (idx == null) { idx = ++maxIdx; history.replaceState({ idx }, ''); }
+  maxIdx = Math.max(maxIdx, idx); sessionStorage.setItem('crave-max', maxIdx);
+  let mode = pendingMode || (idx < curIdx ? 'back' : 'forward');
+  pendingMode = null;
+  if (mode === 'back' && Date.now() - edgeSwipeAt < 1200) mode = 'none';
+  scrollMem[curIdx] = app.querySelector(':scope > .scroll')?.scrollTop || 0;
+  curIdx = idx;
+  route(mode, mode === 'back' || mode === 'none' ? scrollMem[idx] || 0 : 0);
+});
+document.addEventListener('touchstart', e => { if (e.touches[0].clientX < 24) edgeSwipeAt = Date.now(); }, { passive: true });
+
+function route(mode = 'none', top = 0) {
   const raw = location.hash.slice(1) || '/';
   const [path, qs] = raw.split('?');
   const params = new URLSearchParams(qs || '');
@@ -581,37 +632,83 @@ function route() {
     case 'chat': s = screens.chat(b); break;
     case 'guide': s = screens.guide(b); break;
     case 'place': s = screens.place(b); break;
-    case 'book': cal.sel = null; s = screens.book(b, false); break;
-    case 'table': cal.sel = null; s = screens.book(b, true); break;
+    case 'book': if (mode !== 'none') cal.sel = null; s = screens.book(b, false); break;
+    case 'table': if (mode !== 'none') cal.sel = null; s = screens.book(b, true); break;
     case 'booked': s = screens.booked(b); break;
+    case 'bookings': s = screens.bookings(); break;
     case 'rate': s = screens.rate(b, c); break;
     case 'saved': s = screens.saved(b); break;
     case 'profile': s = screens.profile(); break;
     default: s = screens.home();
   }
-  render(s);
-}
-let current;
-function render(s, keepScroll = false) {
-  const scroller = app.querySelector('.scroll');
-  const top = keepScroll && scroller ? scroller.scrollTop : 0;
-  clearTimeout(current?._t);
-  current = s;
-  app.className = 'screen ' + (s.cls || '');
-  app.innerHTML = `<div class="scroll">${s.html}</div>${s.nav ? navBar(s.nav) : ''}`;
-  app.querySelector('.scroll').scrollTop = top;
-  s.after?.call(s);
-  if (!keepScroll) {
-    const h = app.querySelector('h1');
-    if (h) { h.setAttribute('tabindex', '-1'); }
-  }
-}
-function refresh() { // re-render current route keeping scroll
-  const scroller = app.querySelector('.scroll'); const top = scroller?.scrollTop || 0;
-  route(); const sc = app.querySelector('.scroll'); if (sc) sc.scrollTop = top;
+  render(s, mode, top);
 }
 
-window.addEventListener('hashchange', () => { depth++; route(); });
+const EASE = 'cubic-bezier(.32,.72,0,1)';
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let current, activeAnims = [], animToken = 0;
+function render(s, mode = 'none', top = 0) {
+  clearTimeout(current?._t);
+  // a new navigation mid-transition: finish the old one instantly
+  activeAnims.forEach(a => a.cancel()); activeAnims = []; animToken++;
+  app.querySelectorAll(':scope > .leaving').forEach(g => g.remove());
+  app.classList.remove('pushing', 'nav-under');
+  const animate = mode !== 'none' && !reduceMotion.matches && !document.hidden && current;
+  const sharedNav = !!(current?.nav && s.nav);
+  let ghost;
+  if (animate) {
+    // Keep the outgoing screen on screen as a "ghost" layer while the new one moves in.
+    const oldScroll = app.querySelector(':scope > .scroll'), st = oldScroll?.scrollTop || 0;
+    ghost = document.createElement('div');
+    ghost.className = app.className + ' leaving';
+    ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+    ghost.append(...app.childNodes);
+    if (sharedNav) ghost.querySelector(':scope > .tabbar')?.remove();
+    ghost.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    app.append(ghost);
+    if (oldScroll) oldScroll.scrollTop = st; // moving nodes resets scroll; put it back
+  }
+  current = s;
+  app.className = 'screen ' + (s.cls || '');
+  const html = `<div class="scroll">${s.html}</div>${s.overlay || ''}${s.nav ? navBar(s.nav) : ''}`;
+  if (ghost) { ghost.insertAdjacentHTML('beforebegin', html); } else app.innerHTML = html;
+  const sc = app.querySelector(':scope > .scroll');
+  sc.scrollTop = top;
+  s.after?.call(s);
+  if (!ghost) return;
+
+  const incoming = [...app.children].filter(el => el !== ghost && !(sharedNav && el.classList.contains('tabbar')));
+  const anims = activeAnims, token = animToken;
+  const run = (el, frames, opts) => anims.push(el.animate(frames, { easing: EASE, fill: 'both', ...opts }));
+  app.classList.toggle('nav-under', mode === 'back' && !sharedNav);
+  if (mode === 'forward') {
+    ghost.classList.add('under');
+    run(ghost, [{ transform: 'none', filter: 'brightness(1)' }, { transform: 'translateX(-28%)', filter: 'brightness(.9)' }], { duration: 420 });
+    incoming.forEach(el => run(el, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 420 }));
+    app.classList.add('pushing');
+  } else if (mode === 'back') {
+    ghost.classList.add('over');
+    run(ghost, [{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: 380 });
+    incoming.forEach(el => run(el, [{ transform: 'translateX(-28%)', filter: 'brightness(.9)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 380 }));
+  } else {
+    ghost.classList.add('over');
+    run(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out' });
+    incoming.forEach(el => run(el, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 40 }));
+  }
+  const finish = () => {
+    if (token !== animToken) return;
+    animToken++; ghost.remove(); activeAnims = [];
+    anims.forEach(a => a.cancel());
+    app.classList.remove('pushing', 'nav-under');
+  };
+  Promise.all(anims.map(a => a.finished)).then(finish, () => {});
+  setTimeout(finish, 700); // safety net if the tab is backgrounded mid-animation
+}
+function refresh(soft = true) { // re-render the current route in place, keeping scroll
+  const top = app.querySelector(':scope > .scroll')?.scrollTop || 0;
+  route('none', top);
+  if (soft && !reduceMotion.matches) app.querySelector(':scope > .scroll')?.animate([{ opacity: .55 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+}
 
 /* ---------------- toast & modal ---------------- */
 function toast(msg) {
@@ -628,54 +725,130 @@ function comingSoon() {
     <p>For now, we’re focused on giving food lovers like you the best experience possible.</p>
     <p class="accent"><em>Stay tuned, your guide era is just around the corner!</em></p></div>
     <button class="modal-close">Tap anywhere to go back</button>`;
-  m.addEventListener('click', () => m.remove());
+  const close = () => { m.classList.add('closing'); document.removeEventListener('keydown', onKey); setTimeout(() => m.remove(), 200); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  m.addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
   document.getElementById('phone').appendChild(m);
   m.querySelector('.modal-close').focus();
 }
 
+/* ---------------- form helpers ---------------- */
+function formError(f, msg, bad = []) {
+  let p = f.querySelector('.form-err');
+  if (!p) { p = document.createElement('p'); p.className = 'form-err'; p.setAttribute('role', 'alert'); f.querySelector('[type=submit]').before(p); }
+  p.textContent = msg;
+  bad.forEach(i => i.classList.add('invalid'));
+  bad[0]?.focus();
+  if (!reduceMotion.matches) f.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 280 });
+  return false;
+}
+function requireFields(f) {
+  const empty = [...f.querySelectorAll('input[required]')].filter(i => !i.value.trim());
+  return empty.length ? formError(f, 'Please fill in the highlighted fields.', empty) : true;
+}
+function passwordsMatch(f) {
+  const a = f.elements.pw, b = f.elements.pw2;
+  if (a.value.length < 6) return formError(f, 'Use at least 6 characters for your password.', [a]);
+  if (a.value !== b.value) return formError(f, 'The two passwords don’t match.', [b]);
+  return true;
+}
+
 /* ---------------- events ---------------- */
 document.addEventListener('click', e => {
+  // close the slide-up sheet when tapping outside it
+  const openSheet = app.querySelector('.sheet.open');
+  if (openSheet && !e.target.closest('.sheet')) setSheet(false);
+
   const goEl = e.target.closest('[data-go]');
-  if (goEl) { go(goEl.dataset.go); return; }
+  if (goEl) { go(goEl.dataset.go, goEl.hasAttribute('data-replace')); return; }
+
+  const a = e.target.closest('a[href^="#/"]');
+  if (a && !e.defaultPrevented) {
+    const href = a.getAttribute('href');
+    if (href === location.hash) { // tapping the tab you're already on scrolls to top
+      e.preventDefault();
+      app.querySelector(':scope > .scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (a.hasAttribute('data-replace')) { e.preventDefault(); go(href, true); return; }
+    if (a.closest('.tabbar') || a.hasAttribute('data-fade')) pendingMode = 'fade';
+    return;
+  }
+
   const el = e.target.closest('[data-action]');
   if (!el) return;
   const { action, id } = el.dataset;
   switch (action) {
-    case 'back':
-      if (depth > 0) history.back(); else go('#/home');
+    case 'back': goBack(); break;
+    case 'veg': {
+      S.veg = !S.veg; save();
+      app.querySelectorAll('[data-action=veg]').forEach(b => { b.classList.toggle('on', S.veg); b.setAttribute('aria-checked', S.veg); });
+      setTimeout(() => refresh(), 180); // let the switch finish sliding first
+      toast(S.veg ? 'Veg Mode on: showing vegetarian-friendly places' : 'Veg Mode off');
       break;
-    case 'veg': S.veg = !S.veg; save(); refresh(); toast(S.veg ? 'Veg Mode on: showing vegetarian-friendly places' : 'Veg Mode off'); break;
+    }
     case 'save': {
       e.preventDefault(); e.stopPropagation();
       const list = S.saved[el.dataset.kind]; const i = list.indexOf(id);
       if (i >= 0) list.splice(i, 1); else list.push(id);
       save();
-      if (location.hash.startsWith('#/saved')) refresh();
-      else { const on = list.includes(id); app.querySelectorAll(`[data-action=save][data-kind=${el.dataset.kind}][data-id="${id}"]`).forEach(b => { b.innerHTML = bookmarkFill(on); b.setAttribute('aria-pressed', on); }); toast(on ? 'Saved to your picks' : 'Removed from saved'); }
+      const on = list.includes(id);
+      app.querySelectorAll(`[data-action=save][data-kind=${el.dataset.kind}][data-id="${id}"]`).forEach(b => {
+        b.innerHTML = bookmarkFill(on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Remove from saved' : 'Save');
+        if (!reduceMotion.matches) b.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+      });
+      if (location.hash.startsWith('#/saved') && !on) {
+        const card = el.closest('article');
+        const done = () => refresh(false);
+        if (card && !reduceMotion.matches && !document.hidden) {
+          card.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.then(done);
+        } else done();
+      }
+      toast(on ? 'Saved to your picks' : 'Removed from saved');
       break;
     }
     case 'soon': comingSoon(); break;
     case 'toast': toast(el.dataset.msg); break;
-    case 'social': go('#/mood'); break;
+    case 'social': go('#/mood', true); break;
     case 'mood-submit':
-      S.moods = [...app.querySelectorAll('.mood-item input:checked')].map(i => i.value); save(); go('#/home'); break;
-    case 'chip': exploreChip = el.dataset.chip; refresh(); break;
+      S.moods = [...app.querySelectorAll('.mood-item input:checked')].map(i => i.value); save(); go('#/home', true); break;
+    case 'chip': {
+      exploreChip = el.dataset.chip;
+      app.querySelectorAll('.fchip').forEach(c => c.classList.toggle('on', c === el));
+      updateExplore();
+      break;
+    }
     case 'sort': sortMode = sortMode === 'rating' ? 'default' : 'rating'; refresh(); toast(sortMode === 'rating' ? 'Sorted by top rated' : 'Showing recommended order'); break;
     case 'sheet': setSheet(!app.querySelector('[data-sheet]').classList.contains('open')); break;
     case 'unlock':
       if (!S.unlocked.includes(id)) S.unlocked.push(id);
-      save(); toast('Chat unlocked (demo, no payment taken)'); go('#/chat/' + id); break;
-    case 'month':
-      cal.m += +el.dataset.dir; if (cal.m < 0) { cal.m = 11; cal.y--; } if (cal.m > 11) { cal.m = 0; cal.y++; }
+      save(); toast('Chat unlocked (demo, no payment taken)');
+      if (location.hash === '#/chat/' + id) route('fade'); else go('#/chat/' + id);
+      break;
+    case 'month': {
+      const t = new Date();
+      const nm = cal.m + +el.dataset.dir, ny = cal.y + (nm < 0 ? -1 : nm > 11 ? 1 : 0);
+      if (ny < t.getFullYear() || (ny === t.getFullYear() && ((nm + 12) % 12) < t.getMonth())) break;
+      cal.m = (nm + 12) % 12; cal.y = ny;
       app.querySelector('#cal').innerHTML = calendarSun(); break;
+    }
     case 'day':
       cal.sel = el.dataset.d; app.querySelector('#cal').innerHTML = calendarSun(); app.querySelector('#book-err').textContent = ''; break;
-    case 'star': rateState.stars = +el.dataset.n; paintStars(); break;
-    case 'spice': { const n = +el.dataset.n; S.spice = S.spice === n ? n - 1 : n; save(); refresh(); break; }
-    case 'setting': S.settings[el.dataset.k] = !S.settings[el.dataset.k]; save(); refresh(); break;
-    case 'signout': go('#/welcome'); break;
+    case 'star': rateState.stars = +el.dataset.n; paintStars(); app.querySelector('#rate-err').textContent = ''; break;
+    case 'spice': {
+      const n = +el.dataset.n; S.spice = S.spice === n ? n - 1 : n; save();
+      app.querySelectorAll('[data-action=spice]').forEach(b => { const on = S.spice >= +b.dataset.n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      break;
+    }
+    case 'setting': {
+      const k = el.dataset.k; S.settings[k] = !S.settings[k]; save();
+      el.classList.toggle('on', S.settings[k]); el.setAttribute('aria-checked', S.settings[k]);
+      break;
+    }
+    case 'signout': toast('Signed out'); go('#/welcome', true); break;
     case 'reset':
-      if (confirm('Clear all of this demo’s saved data on this device?')) { localStorage.removeItem(KEY); S = DEFAULTS(); go('#/'); }
+      if (confirm('Clear all of this demo’s saved data on this device?')) { localStorage.removeItem(KEY); S = DEFAULTS(); go('#/', true); }
       break;
   }
 });
@@ -684,15 +857,23 @@ document.addEventListener('change', e => { if (e.target.closest('[data-form=book
 
 let searchTimer;
 document.addEventListener('input', e => {
+  e.target.classList?.remove('invalid');
   if (e.target.dataset.input === 'explore') {
     exploreQuery = e.target.value;
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
-      const pos = e.target.selectionStart; refresh();
-      const inp = app.querySelector('[data-input=explore]'); inp.focus(); inp.setSelectionRange(pos, pos);
-    }, 200);
+    searchTimer = setTimeout(updateExplore, 160);
   }
-  if (e.target.closest('.otp') && e.target.value) e.target.nextElementSibling?.focus();
+  if (e.target.closest('.otp')) {
+    e.target.value = e.target.value.replace(/\D/g, '').slice(-1);
+    if (e.target.value) e.target.nextElementSibling?.focus();
+  }
+});
+document.addEventListener('paste', e => { // paste a full code into the OTP boxes
+  const box = e.target.closest('.otp'); if (!box) return;
+  const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+  if (!digits) return; e.preventDefault();
+  const ins = box.querySelectorAll('input'); digits.split('').forEach((d, i) => { ins[i].value = d; });
+  ins[Math.min(digits.length, 5)].focus();
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Backspace' && e.target.closest('.otp') && !e.target.value) e.target.previousElementSibling?.focus();
@@ -702,47 +883,70 @@ document.addEventListener('submit', e => {
   const f = e.target; e.preventDefault();
   const fd = new FormData(f);
   switch (f.dataset.form) {
-    case 'login': case 'signup': go('#/mood'); break;
-    case 'forgot': go('#/forgot/otp'); break;
-    case 'otp': go('#/forgot/new'); break;
-    case 'newpw': go('#/forgot/done'); break;
+    case 'login': if (requireFields(f)) go('#/mood', true); break;
+    case 'signup': if (requireFields(f) && passwordsMatch(f)) go('#/mood', true); break;
+    case 'forgot':
+      if (!requireFields(f)) break;
+      if (!/^\S+@\S+\.\S+$/.test(f.elements.email.value.trim())) { formError(f, 'That doesn’t look like an email address.', [f.elements.email]); break; }
+      toast('We sent a 6-digit code (demo: any digits work)'); go('#/forgot/otp', true); break;
+    case 'otp': {
+      const ins = [...f.querySelectorAll('.otp input')], empty = ins.filter(i => !i.value);
+      if (empty.length) { formError(f, 'Enter all 6 digits of the code.', empty); break; }
+      go('#/forgot/new', true); break;
+    }
+    case 'newpw': if (requireFields(f) && passwordsMatch(f)) go('#/forgot/done', true); break;
     case 'chat': {
       const text = fd.get('m').trim(); if (!text) return;
       const id = f.dataset.id, msgs = chatFor(id);
       msgs.push({ dir: 'out', text, time: now() }); save();
       const box = document.getElementById('msgs');
-      box.insertAdjacentHTML('beforeend', bubble(msgs[msgs.length - 1])); box.scrollTop = box.scrollHeight;
+      box.insertAdjacentHTML('beforeend', bubble(msgs[msgs.length - 1], true));
       f.reset();
-      box.insertAdjacentHTML('beforeend', '<div class="bubble in typing" aria-label="typing"><p><i></i><i></i><i></i></p></div>'); box.scrollTop = box.scrollHeight;
+      setTimeout(() => {
+        const b = document.getElementById('msgs'); if (!b) return;
+        b.insertAdjacentHTML('beforeend', '<div class="bubble in typing new" aria-label="typing"><p><i></i><i></i><i></i></p></div>'); scrollMsgs();
+      }, 450);
+      scrollMsgs();
       setTimeout(() => {
         const reply = { dir: 'in', text: AUTO_REPLIES[msgs.length % AUTO_REPLIES.length], time: now() };
         msgs.push(reply); save();
         const b = document.getElementById('msgs'); if (!b) return;
-        b.querySelector('.typing')?.remove(); b.insertAdjacentHTML('beforeend', bubble(reply)); b.scrollTop = b.scrollHeight;
-      }, 1400);
+        b.querySelector('.typing')?.remove(); b.insertAdjacentHTML('beforeend', bubble(reply, true)); scrollMsgs();
+      }, 1900);
       break;
     }
     case 'book': {
       const err = app.querySelector('#book-err');
-      if (!cal.sel) { err.textContent = 'Pick a date on the calendar first.'; return; }
+      if (!cal.sel) { formError(f, 'Pick a date on the calendar first.'); app.querySelector('#cal').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
       const h = hoursFrom(fd);
-      if (h <= 0) { err.textContent = 'The “To” time needs to be after the “From” time.'; return; }
+      if (h <= 0) { formError(f, 'The “To” time needs to be after the “From” time.'); return; }
+      err.textContent = '';
       const d = new Date(cal.sel);
-      const fmt = p => `${fd.get(p + 'h')}:${fd.get(p + 'm')}${fd.get(p + 'a').toLowerCase()}`;
+      const fmt = p => `${fd.get(p + 'h')}:${fd.get(p + 'm')} ${fd.get(p + 'a')}`;
       S.bookings.push({ id: f.dataset.id, table: !!f.dataset.table, guests: fd.get('guests'),
-        date: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }), time: fmt('from') });
+        date: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), time: fmt('from'), until: fmt('to'),
+        hours: h, total: f.dataset.table ? 0 : Math.round(guide(f.dataset.id).rate * h) });
       save(); go('#/booked/' + (S.bookings.length - 1), true);
       break;
     }
     case 'rate': {
-      if (!rateState.stars) { app.querySelector('#rate-err').textContent = 'Tap the stars to give a rating.'; return; }
+      if (!rateState.stars) { formError(f, 'Tap the stars to give a rating.'); return; }
       const key = f.dataset.kind === 'place' ? 'place:' + f.dataset.id : f.dataset.id;
       (S.reviews[key] ||= []).unshift({ name: `${USER.first} S.`, stars: rateState.stars, tag: fd.get('liked') || 'Loved it', when: 'Just now', text: fd.get('c').trim() || 'Great experience!', mine: true });
       save(); toast('Thanks! Your review is posted.');
-      go(`#/${f.dataset.kind === 'place' ? 'place' : 'guide'}/${f.dataset.id}`, true);
+      if (curIdx > 0) history.back(); else go(`#/${f.dataset.kind === 'place' ? 'place' : 'guide'}/${f.dataset.id}`, true);
       break;
     }
   }
 });
 
+function scrollMsgs() { const m = document.getElementById('msgs'); m?.scrollTo({ top: m.scrollHeight, behavior: reduceMotion.matches ? 'auto' : 'smooth' }); }
+
+/* warm the image cache so screens don't pop in mid-transition */
+function preload() {
+  const srcs = new Set([USER.photo, 'assets/img/guide-mascot.jpg', ...GUIDES.map(g => g.photo), ...PLACES.flatMap(p => [p.photo, ...p.gallery])]);
+  srcs.forEach(src => { const i = new Image(); i.decoding = 'async'; i.src = src; });
+}
+
 route();
+(window.requestIdleCallback || setTimeout)(preload);
