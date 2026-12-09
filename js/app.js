@@ -443,8 +443,19 @@ screens.place = id => {
 };
 
 /* ---- booking ---- */
-let cal = { y: 2025, m: 0, sel: null };
+// Guides can be booked on several separate days, each with its own time slot.
+// Tables are a single visit: one date, one time.
+let cal = { y: 2025, m: 0, sel: null, days: {}, multi: false, key: null };
+const DEFAULT_SLOT = { fh: 6, fm: '00', fa: 'PM', th: 7, tm: '30', ta: 'PM' };
+function resetCal(key, multi) { const d = new Date(); cal = { y: d.getFullYear(), m: d.getMonth(), sel: null, days: {}, multi, key, last: null }; }
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const toHours = (h, m, ap) => (+h % 12) + (ap === 'PM' ? 12 : 0) + +m / 60;
+const slotHours = s => Math.max(0, toHours(s.th, s.tm, s.ta) - toHours(s.fh, s.fm, s.fa));
+const fmtTime = (h, m, ap) => `${h}:${m} ${ap}`;
+const fmtDay = key => new Date(key).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmtHrs = h => `${+h.toFixed(2)} ${h === 1 ? 'hr' : 'hrs'}`;
+const sortedDays = () => Object.keys(cal.days).sort((a, b) => new Date(a) - new Date(b));
+
 // Note: design shows Sunday-first headings; use Sunday-first math to match.
 function calendarSun() {
   const first = new Date(cal.y, cal.m, 1), start = first.getDay();
@@ -452,8 +463,8 @@ function calendarSun() {
   const cells = [];
   for (let i = 0; i < 42; i++) {
     const d = new Date(cal.y, cal.m, i - start + 1), inMonth = d.getMonth() === cal.m;
-    const key = d.toDateString(), sel = cal.sel === key, past = d < today, ok = inMonth && !past;
-    cells.push(`<button type="button" class="day ${inMonth ? '' : 'out'} ${past && inMonth ? 'past' : ''} ${key === today.toDateString() ? 'today' : ''} ${sel ? 'sel' : ''}" ${ok ? `data-action="day" data-d="${key}"` : 'disabled tabindex="-1"'} aria-pressed="${sel}">${d.getDate()}</button>`);
+    const key = d.toDateString(), sel = cal.multi ? key in cal.days : cal.sel === key, past = d < today, ok = inMonth && !past;
+    cells.push(`<button type="button" class="day ${inMonth ? '' : 'out'} ${past && inMonth ? 'past' : ''} ${key === today.toDateString() ? 'today' : ''} ${sel ? 'sel' : ''}" ${ok ? `data-action="day" data-d="${key}"` : 'disabled tabindex="-1"'} aria-pressed="${sel}" aria-label="${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}">${d.getDate()}</button>`);
   }
   const atStart = cal.y === today.getFullYear() && cal.m === today.getMonth();
   return `<div class="cal"><div class="cal-head"><button type="button" data-action="month" data-dir="-1" aria-label="Previous month" ${atStart ? 'disabled' : ''}>${icon('chevLeft', 26)}</button>
@@ -461,30 +472,52 @@ function calendarSun() {
     <div class="dow">${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => `<span>${d}</span>`).join('')}</div>
     <div class="days">${cells.join('')}</div></div>`;
 }
-const timeSel = (name, h, m, ap) => `<div class="time"><select name="${name}h" aria-label="${name} hour">${Array.from({ length: 12 }, (_, i) => i + 1).map(v => `<option ${v === h ? 'selected' : ''}>${v}</option>`).join('')}</select>
-  <span>:</span><select name="${name}m" aria-label="${name} minutes">${['00', '15', '30', '45'].map(v => `<option ${v === m ? 'selected' : ''}>${v}</option>`).join('')}</select>
-  <select name="${name}a" aria-label="${name} AM or PM"><option ${ap === 'AM' ? 'selected' : ''}>AM</option><option ${ap === 'PM' ? 'selected' : ''}>PM</option></select></div>`;
+const hourOpts = h => Array.from({ length: 12 }, (_, i) => i + 1).map(v => `<option ${v === +h ? 'selected' : ''}>${v}</option>`).join('');
+const minOpts = m => ['00', '15', '30', '45'].map(v => `<option ${v === m ? 'selected' : ''}>${v}</option>`).join('');
+const apOpts = ap => ['AM', 'PM'].map(v => `<option ${v === ap ? 'selected' : ''}>${v}</option>`).join('');
+const timeSel = (name, h, m, ap) => `<div class="time"><select name="${name}h" aria-label="${name} hour">${hourOpts(h)}</select>
+  <span>:</span><select name="${name}m" aria-label="${name} minutes">${minOpts(m)}</select>
+  <select name="${name}a" aria-label="${name} AM or PM">${apOpts(ap)}</select></div>`;
+const slotSel = (key, w, h, m, ap) => `<div class="time"><select data-day="${key}" data-part="${w}h" aria-label="${w === 'f' ? 'From' : 'To'} hour">${hourOpts(h)}</select>
+  <span>:</span><select data-day="${key}" data-part="${w}m" aria-label="${w === 'f' ? 'From' : 'To'} minutes">${minOpts(m)}</select>
+  <select data-day="${key}" data-part="${w}a" aria-label="${w === 'f' ? 'From' : 'To'} AM or PM">${apOpts(ap)}</select></div>`;
+
+function slotsHtml(newKey) {
+  const keys = sortedDays();
+  if (!keys.length) return `<p class="slots-hint">${icon('calendar', 16)} Tap one or more dates above. Each day gets its own time slot.</p>`;
+  return `<div class="slots-head"><b>${keys.length} ${keys.length === 1 ? 'day' : 'days'} selected</b>${keys.length > 1 ? '<button type="button" class="link-sm" data-action="same-time">Use first time for all</button>' : ''}</div>
+    ${keys.map(k => { const sl = cal.days[k], h = slotHours(sl); return `
+    <div class="slot ${k === newKey ? 'new' : ''} ${h ? '' : 'invalid'}" data-slot="${k}">
+      <div class="slot-top"><b>${fmtDay(k)}</b><span class="slot-hrs">${h ? fmtHrs(h) : 'Check times'}</span>
+        <button type="button" class="slot-x" data-action="day" data-d="${k}" aria-label="Remove ${fmtDay(k)}">${icon('x', 14)}</button></div>
+      <div class="slot-times"><span>From</span>${slotSel(k, 'f', sl.fh, sl.fm, sl.fa)}<span>To</span>${slotSel(k, 't', sl.th, sl.tm, sl.ta)}</div>
+    </div>`; }).join('')}`;
+}
 
 function hoursFrom(f) {
-  const t = p => { let h = +f.get(p + 'h') % 12; if (f.get(p + 'a') === 'PM') h += 12; return h + +f.get(p + 'm') / 60; };
+  const t = p => toHours(f.get(p + 'h'), f.get(p + 'm'), f.get(p + 'a'));
   return Math.max(0, t('to') - t('from'));
 }
 
 screens.book = (id, isTable) => {
   const subject = isTable ? place(id) : guide(id);
   if (!subject) return screens.home();
-  if (!cal.sel) { const d = new Date(); cal = { y: d.getFullYear(), m: d.getMonth(), sel: null }; }
+  const key = (isTable ? 't:' : 'g:') + id;
+  if (cal.key !== key) resetCal(key, !isTable);
   return {
     cls: 'book',
-    html: `${statusBar()}<header class="bar">${backBtn()}<h1 class="bar-title">${isTable ? 'Book a Table' : 'Book Your Slot'}</h1></header>
+    html: `${statusBar()}<header class="bar">${backBtn()}<h1 class="bar-title">${isTable ? 'Book a Table' : 'Book Your Slots'}</h1></header>
       <a class="book-who" href="#/${isTable ? 'place' : 'guide'}/${subject.id}">${isTable ? `<img class="sq" src="${subject.photo}" alt="">` : avatar(subject, 80, 20)}<b>${esc(subject.name)}</b></a>
       <form data-form="book" data-id="${subject.id}" data-table="${isTable ? 1 : ''}">
+      ${isTable ? '' : '<p class="cal-tip">Pick as many days as you like. You can set different hours for each day.</p>'}
       <div id="cal">${calendarSun()}</div>
-      <div class="times"><label>From</label>${timeSel('from', 6, '00', 'PM')}<label>To</label>${timeSel('to', 7, '30', 'PM')}</div>
-      ${isTable ? `<label class="party">Guests <select name="guests">${[1, 2, 3, 4, 5, 6, 8, 10].map(n => `<option ${n === 2 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
-        : `<div class="bill"><div><span>Food Guides Charges <small>(per hour)</small></span><b>₹ ${subject.rate}</b></div>
-        <div><span>Time Selected <small>(in hours)</small></span><b id="hrs">1.5 Hrs</b></div></div>
-        <div class="total"><span>Total <small>(to pay)</small></span><b id="total">₹ ${Math.round(subject.rate * 1.5)}</b></div>`}
+      ${isTable ? `<div class="times"><label>From</label>${timeSel('from', 6, '00', 'PM')}<label>To</label>${timeSel('to', 7, '30', 'PM')}</div>
+        <label class="party">Guests <select name="guests">${[1, 2, 3, 4, 5, 6, 8, 10].map(n => `<option ${n === 2 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
+        : `<div id="slots" class="slots">${slotsHtml()}</div>
+        <div class="bill"><div><span>Food Guide Charges <small>(per hour)</small></span><b>₹ ${subject.rate}</b></div>
+        <div><span>Days Selected</span><b id="ndays">0</b></div>
+        <div><span>Total Time <small>(all days)</small></span><b id="hrs">0 Hrs</b></div></div>
+        <div class="total"><span>Total <small>(to pay)</small></span><b id="total">₹ 0</b></div>`}
       <p class="form-err" id="book-err" role="alert"></p>
       <button class="btn lg block" type="submit">${isTable ? 'Confirm Table' : 'Confirm & Pay'}</button>
       ${isTable ? '' : '<p class="demo-note center">Demo app: no payment is taken.</p>'}</form>`,
@@ -493,9 +526,18 @@ screens.book = (id, isTable) => {
 };
 function updateBill() {
   const f = app.querySelector('[data-form=book]'); if (!f || f.dataset.table) return;
-  const g = guide(f.dataset.id), h = hoursFrom(new FormData(f));
-  app.querySelector('#hrs').textContent = `${+h.toFixed(2)} Hrs`;
-  app.querySelector('#total').textContent = '₹ ' + Math.round(g.rate * h).toLocaleString('en-IN');
+  const g = guide(f.dataset.id), keys = sortedDays();
+  const h = keys.reduce((sum, k) => sum + slotHours(cal.days[k]), 0);
+  const set = (sel, txt) => { const el = app.querySelector(sel); if (el.textContent !== txt) { el.textContent = txt; if (!reduceMotion.matches) el.animate([{ transform: 'scale(1.15)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); } };
+  set('#ndays', String(keys.length));
+  set('#hrs', `${+h.toFixed(2)} Hrs`);
+  set('#total', '₹ ' + Math.round(g.rate * h).toLocaleString('en-IN'));
+}
+function redrawBooking(newKey) {
+  app.querySelector('#cal').innerHTML = calendarSun();
+  const sl = app.querySelector('#slots'); if (sl) sl.innerHTML = slotsHtml(newKey);
+  app.querySelector('#book-err').textContent = '';
+  updateBill();
 }
 
 const bookingWho = (b, subj, size) => b.table ? `<img class="sq ${size > 100 ? '' : 'sm'}" src="${subj.photo}" alt="">` : avatar(subj, size, size > 100 ? 26 : 16);
@@ -507,8 +549,11 @@ screens.booked = idx => {
     html: `${statusBar()}<header class="bar">${backBtn()}</header>
       <a class="book-who big" href="#/${b.table ? 'place' : 'guide'}/${subj.id}">${bookingWho(b, subj, 110)}<b>${esc(subj.name)}</b></a>
       <div class="confirm-card"><span class="ok">${icon('check', 36)}</span><h2>${b.table ? 'Table Reserved' : 'Booking Confirmed'}</h2>
-      <p>${b.table ? `Your table for ${b.guests} at <b>${esc(subj.name)}</b> is set for` : `<b>${esc(subj.name)}</b> will see you on`}<br><em>${esc(b.date)}</em> at <em>${esc(b.time)}</em></p>
-      ${b.total ? `<div class="paid"><span>Total</span><b>${rupee(b.total)}</b></div>` : ''}</div>
+      ${b.slots?.length > 1
+        ? `<p><b>${esc(subj.name)}</b> will see you on ${b.slots.length} days:</p>
+           <ul class="slot-list">${b.slots.map(x => `<li><em>${esc(x.date)}</em><span>${esc(x.time)} – ${esc(x.until)}</span></li>`).join('')}</ul>`
+        : `<p>${b.table ? `Your table for ${b.guests} at <b>${esc(subj.name)}</b> is set for` : `<b>${esc(subj.name)}</b> will see you on`}<br><em>${esc(b.date)}</em> at <em>${esc(b.time)}</em>${b.until && !b.table ? ` until <em>${esc(b.until)}</em>` : ''}</p>`}
+      ${b.total ? `<div class="paid"><span>Total${b.hours ? ` <small>(${fmtHrs(b.hours)})</small>` : ''}</span><b>${rupee(b.total)}</b></div>` : ''}</div>
       <button class="btn lg block narrow" data-action="toast" data-msg="Reminder set for ${esc(b.date)}">Send Reminder</button>
       <a class="link-btn muted" href="#/home" data-fade>Back to Home</a>`,
   };
@@ -521,7 +566,7 @@ screens.bookings = () => {
       <div class="stack">${list.length ? list.map(b => `
         <article class="row-card booking"><a class="cover-link" href="#/booked/${b.i}" aria-label="${esc(b.subj.name)} booking"></a>
           ${bookingWho(b, b.subj, 56)}<div class="row-body"><h3>${esc(b.subj.name)}</h3>
-          <div class="row-sub">${icon('calendar', 12)} ${esc(b.date)} · ${esc(b.time)}</div>
+          <div class="row-sub">${icon('calendar', 12)} ${esc(b.date)} · ${esc(b.time)}${b.slots?.length > 1 ? ` <span class="more-days">+${b.slots.length - 1} more ${b.slots.length > 2 ? 'days' : 'day'}</span>` : ''}</div>
           <span class="status">${b.table ? `Table for ${b.guests}` : 'Food guide'} · Upcoming</span></div>
           <span class="row-chev">${icon('chevRight', 16)}</span></article>`).join('')
         : `<div class="empty"><p>No bookings yet.</p><p>Hire a food guide or reserve a table and it will show up here.</p><a class="btn lg" href="#/guides">Find a Food Guide</a></div>`}</div>`,
@@ -667,8 +712,8 @@ function route(mode = 'none', top = 0) {
     case 'chat': s = screens.chat(b); break;
     case 'guide': s = screens.guide(b); break;
     case 'place': s = screens.place(b); break;
-    case 'book': if (mode !== 'none') cal.sel = null; s = screens.book(b, false); break;
-    case 'table': if (mode !== 'none') cal.sel = null; s = screens.book(b, true); break;
+    case 'book': if (mode !== 'none') cal.key = null; s = screens.book(b, false); break;
+    case 'table': if (mode !== 'none') cal.key = null; s = screens.book(b, true); break;
     case 'booked': s = screens.booked(b); break;
     case 'bookings': s = screens.bookings(); break;
     case 'rate': s = screens.rate(b, c); break;
@@ -870,7 +915,31 @@ document.addEventListener('click', e => {
       app.querySelector('#cal').innerHTML = calendarSun(); break;
     }
     case 'day':
-      cal.sel = el.dataset.d; app.querySelector('#cal').innerHTML = calendarSun(); app.querySelector('#book-err').textContent = ''; break;
+    {
+      const k = el.dataset.d;
+      if (!cal.multi) { cal.sel = k; redrawBooking(); break; }
+      if (k in cal.days) {
+        const row = app.querySelector(`[data-slot="${k}"]`);
+        delete cal.days[k];
+        if (row && !reduceMotion.matches) {
+          app.querySelector('#cal').innerHTML = calendarSun();
+          const a = row.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(20px)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+          let done = false; const redraw = () => { if (!done) { done = true; redrawBooking(); } };
+          a.finished.then(redraw, redraw); setTimeout(redraw, 260);
+        } else redrawBooking();
+      } else {
+        // a new day starts with the time you set most recently
+        const keys = sortedDays();
+        cal.days[k] = { ...(cal.days[cal.last] || cal.days[keys[keys.length - 1]] || DEFAULT_SLOT) };
+        cal.last = k; redrawBooking(k);
+      }
+      break;
+    }
+    case 'same-time': {
+      const keys = sortedDays(), base = cal.days[keys[0]];
+      keys.forEach(k => { cal.days[k] = { ...base }; });
+      redrawBooking(); toast(`${fmtDay(keys[0])}'s time applied to all days`); break;
+    }
     case 'star': rateState.stars = +el.dataset.n; paintStars(); app.querySelector('#rate-err').textContent = ''; break;
     case 'spice': {
       const n = +el.dataset.n; S.spice = S.spice === n ? n - 1 : n; save();
@@ -889,7 +958,19 @@ document.addEventListener('click', e => {
   }
 });
 
-document.addEventListener('change', e => { if (e.target.closest('[data-form=book]')) updateBill(); });
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.day && cal.days[t.dataset.day]) {
+    const k = t.dataset.day, sl = cal.days[k];
+    sl[t.dataset.part] = t.dataset.part.endsWith('h') ? +t.value : t.value;
+    cal.last = k;
+    const row = app.querySelector(`[data-slot="${k}"]`), h = slotHours(sl);
+    row.classList.toggle('invalid', !h);
+    row.querySelector('.slot-hrs').textContent = h ? fmtHrs(h) : 'Check times';
+    app.querySelector('#book-err').textContent = '';
+  }
+  if (t.closest('[data-form=book]')) updateBill();
+});
 
 let searchTimer;
 document.addEventListener('input', e => {
@@ -938,15 +1019,28 @@ document.addEventListener('submit', e => {
     }
     case 'book': {
       const err = app.querySelector('#book-err');
-      if (!cal.sel) { formError(f, 'Pick a date on the calendar first.'); app.querySelector('#cal').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-      const h = hoursFrom(fd);
-      if (h <= 0) { formError(f, 'The “To” time needs to be after the “From” time.'); return; }
+      const long = d => new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      if (f.dataset.table) {
+        if (!cal.sel) { formError(f, 'Pick a date on the calendar first.'); app.querySelector('#cal').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+        if (hoursFrom(fd) <= 0) { formError(f, 'The “To” time needs to be after the “From” time.'); return; }
+        const fmt = p => fmtTime(fd.get(p + 'h'), fd.get(p + 'm'), fd.get(p + 'a'));
+        S.bookings.push({ id: f.dataset.id, table: true, guests: fd.get('guests'), date: long(cal.sel), time: fmt('from'), until: fmt('to'), total: 0 });
+      } else {
+        const keys = sortedDays();
+        if (!keys.length) { formError(f, 'Pick at least one date on the calendar.'); app.querySelector('#cal').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+        const bad = keys.find(k => !slotHours(cal.days[k]));
+        if (bad) {
+          formError(f, `On ${fmtDay(bad)}, the “To” time needs to be after the “From” time.`);
+          app.querySelector(`[data-slot="${bad}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
+        const slots = keys.map(k => { const x = cal.days[k]; return { date: long(k), time: fmtTime(x.fh, x.fm, x.fa), until: fmtTime(x.th, x.tm, x.ta), hours: slotHours(x) }; });
+        const hours = slots.reduce((a, x) => a + x.hours, 0);
+        S.bookings.push({ id: f.dataset.id, table: false, date: slots[0].date, time: slots[0].time, until: slots[0].until, slots, hours,
+          total: Math.round(guide(f.dataset.id).rate * hours) });
+      }
       err.textContent = '';
-      const d = new Date(cal.sel);
-      const fmt = p => `${fd.get(p + 'h')}:${fd.get(p + 'm')} ${fd.get(p + 'a')}`;
-      S.bookings.push({ id: f.dataset.id, table: !!f.dataset.table, guests: fd.get('guests'),
-        date: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), time: fmt('from'), until: fmt('to'),
-        hours: h, total: f.dataset.table ? 0 : Math.round(guide(f.dataset.id).rate * h) });
+      cal.key = null;
       save(); go('#/booked/' + (S.bookings.length - 1), true);
       break;
     }
