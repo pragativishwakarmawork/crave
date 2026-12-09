@@ -1,4 +1,5 @@
-import { USER, GUIDES, PLACES, GUIDE_REVIEWS, DEFAULT_REVIEWS, MOODS, LIKED, CHAT_SEED, CHAT_TIMES, AUTO_REPLIES } from './data.js';
+import { USER, GUIDES, PLACES, GUIDE_REVIEWS, DEFAULT_REVIEWS, MOODS, LIKED, CHAT_SEED, CHAT_TIMES } from './data.js';
+import { replyFor, suggestionsFor, typingTime } from './chatbot.js';
 import { icon, starFill, verified, bookmarkFill, apple } from './icons.js';
 
 /* ---------------- state ---------------- */
@@ -317,15 +318,49 @@ screens.chat = id => {
     cls: 'chat',
     html: `${statusBar(true)}<header class="chat-head">${backBtn('light')}<a href="#/guide/${g.id}" class="ch-who">${avatar(g, 43, 14)}<span><h1 class="ch-name">${esc(g.name)}</h1><small>Online</small></span></a>
       <a class="icon-btn light" href="#/book/${g.id}" aria-label="Book a slot">${icon('calendar', 22)}</a></header>
-      <div class="msgs" id="msgs">${msgs.map(bubble).join('')}</div>
+      <div class="msgs" id="msgs">${msgs.map(m => bubble(m)).join('')}</div>
+      <div class="chat-foot"><div class="quick" id="quick" data-id="${g.id}">${quickChips(g)}</div>
       <form class="composer" data-form="chat" data-id="${g.id}">
         <button type="button" class="icon-btn" data-action="toast" data-msg="Attachments are coming soon" aria-label="Attach">${icon('clip', 20)}</button>
         <input name="m" placeholder="Type your message..." autocomplete="off" enterkeyhint="send" aria-label="Message">
-        <button class="send" type="submit" aria-label="Send">${icon('send', 18)}</button></form>`,
+        <button class="send" type="submit" aria-label="Send">${icon('send', 18)}</button></form></div>`,
     after() { const m = document.getElementById('msgs'); m.scrollTop = m.scrollHeight; },
   };
 };
-const bubble = (m, isNew = false) => `<div class="bubble ${m.dir} ${isNew ? 'new' : ''}"><p>${esc(m.text)}</p><small>${esc(m.time)}</small></div>`;
+const bubble = (m, isNew = false) => {
+  const p = m.place && place(m.place), g = m.action === 'book' && guide(m.guide);
+  const card = p ? `<a class="bubble-card" href="#/place/${p.id}"><img src="${p.photo}" alt=""><span><b>${esc(p.name)}</b><small>${esc(p.area)} · ${rupee(p.price)} for 2</small></span>${icon('chevRight', 16)}</a>`
+    : g ? `<a class="bubble-card action" href="#/book/${g.id}"><span class="bc-ic">${icon('calendar', 18)}</span><span><b>Book ${esc(g.name.split(' ')[0])}</b><small>${rupee(g.rate)}/hr · pick a date</small></span>${icon('chevRight', 16)}</a>` : '';
+  return `<div class="bubble ${m.dir} ${isNew ? 'new' : ''}" ${m.mid ? `data-mid="${m.mid}"` : ''}><p>${esc(m.text)}</p>${card}<small>${esc(m.time)}</small></div>`;
+};
+const botCtx = id => ((S.bot ||= {})[id] ||= {});
+const quickChips = g => suggestionsFor(g, botCtx(g.id), chatFor(g.id).filter(m => m.dir === 'out').map(m => m.text))
+  .map(t => `<button type="button" class="qchip" data-action="quick" data-text="${esc(t)}">${esc(t)}</button>`).join('');
+
+function sendChat(id, text) {
+  const g = guide(id), msgs = chatFor(id);
+  msgs.push({ dir: 'out', text, time: now() }); save();
+  const box = document.getElementById('msgs'), quick = document.getElementById('quick');
+  box.insertAdjacentHTML('beforeend', bubble(msgs[msgs.length - 1], true));
+  if (quick) quick.classList.add('hide');
+  scrollMsgs();
+  const r = replyFor(g, text, botCtx(id));
+  const reply = { mid: Date.now().toString(36), dir: 'in', text: r.text, place: r.place, action: r.action, guide: r.action ? id : undefined, time: now() };
+  msgs.push(reply); save(); // saved right away so leaving the chat doesn't lose the reply
+  // only animate the reply in if we're still in this chat and it isn't on screen already
+  const here = () => { const b = location.hash === '#/chat/' + id && document.getElementById('msgs'); return b && !b.querySelector(`[data-mid="${reply.mid}"]`) ? b : null; };
+  setTimeout(() => {
+    const b = here(); if (!b) return;
+    b.insertAdjacentHTML('beforeend', '<div class="bubble in typing new" aria-label="typing"><p><i></i><i></i><i></i></p></div>'); scrollMsgs();
+  }, 450);
+  setTimeout(() => {
+    const b = here(); if (!b) return;
+    b.querySelector('.typing')?.remove(); b.insertAdjacentHTML('beforeend', bubble(reply, true));
+    const q = document.getElementById('quick');
+    if (q) { q.innerHTML = quickChips(g); q.classList.remove('hide'); }
+    scrollMsgs();
+  }, 450 + typingTime(r.text));
+}
 
 screens.unlock = g => ({
   cls: 'unlock-screen',
@@ -810,6 +845,7 @@ document.addEventListener('click', e => {
     }
     case 'soon': comingSoon(); break;
     case 'toast': toast(el.dataset.msg); break;
+    case 'quick': if (!el.closest('.quick.hide')) sendChat(el.closest('.quick').dataset.id, el.dataset.text); break;
     case 'social': go('#/mood', true); break;
     case 'mood-submit':
       S.moods = [...app.querySelectorAll('.mood-item input:checked')].map(i => i.value); save(); go('#/home', true); break;
@@ -897,22 +933,7 @@ document.addEventListener('submit', e => {
     case 'newpw': if (requireFields(f) && passwordsMatch(f)) go('#/forgot/done', true); break;
     case 'chat': {
       const text = fd.get('m').trim(); if (!text) return;
-      const id = f.dataset.id, msgs = chatFor(id);
-      msgs.push({ dir: 'out', text, time: now() }); save();
-      const box = document.getElementById('msgs');
-      box.insertAdjacentHTML('beforeend', bubble(msgs[msgs.length - 1], true));
-      f.reset();
-      setTimeout(() => {
-        const b = document.getElementById('msgs'); if (!b) return;
-        b.insertAdjacentHTML('beforeend', '<div class="bubble in typing new" aria-label="typing"><p><i></i><i></i><i></i></p></div>'); scrollMsgs();
-      }, 450);
-      scrollMsgs();
-      setTimeout(() => {
-        const reply = { dir: 'in', text: AUTO_REPLIES[msgs.length % AUTO_REPLIES.length], time: now() };
-        msgs.push(reply); save();
-        const b = document.getElementById('msgs'); if (!b) return;
-        b.querySelector('.typing')?.remove(); b.insertAdjacentHTML('beforeend', bubble(reply, true)); scrollMsgs();
-      }, 1900);
+      f.reset(); sendChat(f.dataset.id, text);
       break;
     }
     case 'book': {

@@ -182,9 +182,3 @@ export const CHAT_SEED = {
   ],
 };
 export const CHAT_TIMES = { rahul: '2:34 PM', priya: 'Yesterday', aiswarya: 'Yesterday' };
-export const AUTO_REPLIES = [
-  'Ooh, great question! Let me think about the best spot for that.',
-  "Love that idea. I'll put together a short list for you tonight.",
-  'Noted! Want me to block a slot on my calendar for this?',
-  "Ha, you're speaking my language. There's a place you'll love.",
-];

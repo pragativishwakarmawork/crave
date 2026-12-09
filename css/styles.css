@@ -584,3 +584,25 @@ div.empty .btn { margin-top: 14px; }
   .time { gap: 6px; }
   .time select { flex: 1; height: 38px; padding: 0 6px; }
 }
+
+/* chat: quick replies & cards in bubbles */
+.chat-foot { position: sticky; bottom: 0; z-index: 2; }
+.chat-foot .composer { position: static; }
+.quick { display: flex; gap: 8px; overflow-x: auto; padding: 8px 14px; background: linear-gradient(rgba(255,255,255,0), #fff 30%); scrollbar-width: none; transition: opacity .25s, transform .3s var(--ease); }
+.quick::-webkit-scrollbar { display: none; }
+.quick.hide { opacity: 0; transform: translateY(8px); pointer-events: none; }
+.qchip { flex: none; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--orange); background: #FFF5EE; border: 1px solid #FFD3BF; border-radius: 999px; padding: 7px 13px; transition: transform .15s var(--ease), background-color .2s; }
+.qchip:active { transform: scale(.95); }
+@media (hover: hover) { .qchip:hover { background: #FFE9DC; } }
+.quick:not(.hide) .qchip { animation: rise .4s var(--ease) both; }
+.quick .qchip:nth-child(2) { animation-delay: .05s; }
+.quick .qchip:nth-child(3) { animation-delay: .1s; }
+.bubble-card { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px; background: #fff; border-radius: 12px; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.06); transition: transform .15s var(--ease); }
+.bubble-card:active { transform: scale(.97); }
+.bubble-card img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #F1ECE6; flex: none; }
+.bubble-card span { flex: 1; min-width: 0; }
+.bubble-card b { display: block; font-size: 13px; font-weight: 600; }
+.bubble-card small { display: block; font-size: 11px; color: var(--muted); margin: 2px 0 0; opacity: 1; }
+.bubble-card > svg { color: #A0A0A0; }
+.bc-ic { flex: none !important; width: 44px; height: 44px; border-radius: 8px; background: #FFF0E8; color: var(--orange); display: grid; place-items: center; }
+.msgs { padding-bottom: 8px; }
