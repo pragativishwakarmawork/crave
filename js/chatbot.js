@@ -1,7 +1,7 @@
 // A small, rule-based chat partner for the demo. Each guide replies in their own
 // voice, reads what you typed (keywords), remembers the last place it suggested,
 // and recommends from its own picks. No AI service or network calls involved.
-import { PLACES } from './data.js';
+import { PLACES } from './data.js?v=20261209b';
 
 const VOICE = {
   rahul: { hey: 'Arre, hello Rhea!', yes: 'Bilkul!', sign: ' 🌶️' },

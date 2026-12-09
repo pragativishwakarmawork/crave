@@ -1,6 +1,6 @@
-import { USER, GUIDES, PLACES, GUIDE_REVIEWS, DEFAULT_REVIEWS, MOODS, LIKED, CHAT_SEED, CHAT_TIMES } from './data.js';
-import { replyFor, suggestionsFor, typingTime } from './chatbot.js';
-import { icon, starFill, verified, bookmarkFill, apple } from './icons.js';
+import { USER, GUIDES, PLACES, GUIDE_REVIEWS, DEFAULT_REVIEWS, MOODS, LIKED, CHAT_SEED, CHAT_TIMES } from './data.js?v=20261209b';
+import { replyFor, suggestionsFor, typingTime } from './chatbot.js?v=20261209b';
+import { icon, starFill, verified, bookmarkFill, apple } from './icons.js?v=20261209b';
 
 /* ---------------- state ---------------- */
 const KEY = 'crave-demo-v1';
